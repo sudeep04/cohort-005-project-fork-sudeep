@@ -31,7 +31,8 @@ const saveNoteSchema = z.object({
 
 export async function runLessonAction(
   params: { slug: string; lessonId: string },
-  request: Request
+  request: Request,
+  now: Date
 ) {
   const formData = await request.formData();
   const intent = formData.get("intent");
@@ -56,6 +57,7 @@ export async function runLessonAction(
     ref,
     currentUserId: person.id,
     lessonId: parseParams(params, lessonIdParamsSchema).lessonId,
+    now,
   };
 
   if (
@@ -70,13 +72,13 @@ export async function runLessonAction(
       db,
       context.currentUserId,
       context.lessonId,
-      new Date()
+      now
     );
     return { ok: true, bookmarked };
   }
   if (intent === "save-note") return saveLessonNote(context);
   if (intent === "mark-complete") {
-    markLessonComplete(context.currentUserId, context.lessonId);
+    markLessonComplete(context.currentUserId, context.lessonId, now);
     return { success: true };
   }
   if (intent === "submit-quiz") return submitQuiz(context);
@@ -84,18 +86,17 @@ export async function runLessonAction(
   throw data("Invalid action", { status: 400 });
 }
 
-function saveLessonNote({ formData, currentUserId, lessonId }: ActionContext) {
+function saveLessonNote({
+  formData,
+  currentUserId,
+  lessonId,
+  now,
+}: ActionContext) {
   const parsed = parseFormData(formData, saveNoteSchema);
   if (!parsed.success) {
     return { ok: false, error: parsed.errors.body };
   }
-  const saved = saveNote(
-    db,
-    currentUserId,
-    lessonId,
-    parsed.data.body,
-    new Date()
-  );
+  const saved = saveNote(db, currentUserId, lessonId, parsed.data.body, now);
   if (!saved.ok) return saved;
   return { ok: true };
 }

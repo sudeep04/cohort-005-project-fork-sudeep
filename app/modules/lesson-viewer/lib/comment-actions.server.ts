@@ -53,6 +53,7 @@ async function createLessonComment({
   formData,
   currentUserId,
   lessonId,
+  now,
 }: ActionContext) {
   const parsed = parseFormData(formData, createCommentSchema);
   if (!parsed.success) {
@@ -64,7 +65,7 @@ async function createLessonComment({
     lessonId,
     parsed.data.parentId ?? null,
     parsed.data.body,
-    new Date(),
+    now,
     await defaultNotifications()
   );
   if (!created.ok) return created;
@@ -86,6 +87,7 @@ function editLessonComment({
   formData,
   currentUserId,
   lessonId,
+  now,
 }: ActionContext) {
   const parsed = parseFormData(formData, editCommentSchema);
   if (!parsed.success) {
@@ -97,7 +99,7 @@ function editLessonComment({
     parsed.data.commentId,
     currentUserId,
     parsed.data.body,
-    new Date()
+    now
   );
   if (!edited.ok) return edited;
   return { ok: true };
@@ -109,6 +111,7 @@ async function deleteLessonComment({
   ref,
   currentUserId,
   lessonId,
+  now,
 }: ActionContext) {
   const parsed = parseFormData(formData, deleteCommentSchema);
   if (!parsed.success) {
@@ -124,7 +127,7 @@ async function deleteLessonComment({
     parsed.data.commentId,
     currentUserId,
     canModerate,
-    new Date(),
+    now,
     await defaultNotifications()
   );
   if (!deleted.ok) return deleted;

@@ -20,7 +20,7 @@ export async function loader({ params, request }: Route.LoaderArgs) {
 }
 
 export async function action({ params, request }: Route.ActionArgs) {
-  return runLessonAction(params, request);
+  return runLessonAction(params, request, new Date());
 }
 
 export default function LessonViewer({ loaderData }: Route.ComponentProps) {

@@ -12,4 +12,6 @@ export type ActionContext = {
   ref: CourseRef;
   currentUserId: number;
   lessonId: number;
+  /** When the request arrived; every write in the intent is stamped with it. */
+  now: Date;
 };
