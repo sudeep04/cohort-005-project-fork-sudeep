@@ -55,7 +55,6 @@ export async function runLessonAction(
     formData,
     person,
     ref,
-    currentUserId: person.id,
     lessonId: parseParams(params, lessonIdParamsSchema).lessonId,
     now,
   };
@@ -70,7 +69,7 @@ export async function runLessonAction(
   if (intent === "toggle-bookmark") {
     const bookmarked = toggleBookmark(
       db,
-      context.currentUserId,
+      context.person.id,
       context.lessonId,
       now
     );
@@ -78,7 +77,7 @@ export async function runLessonAction(
   }
   if (intent === "save-note") return saveLessonNote(context);
   if (intent === "mark-complete") {
-    markLessonComplete(context.currentUserId, context.lessonId, now);
+    markLessonComplete(context.person.id, context.lessonId, now);
     return { success: true };
   }
   if (intent === "submit-quiz") return submitQuiz(context);
@@ -86,17 +85,12 @@ export async function runLessonAction(
   throw data("Invalid action", { status: 400 });
 }
 
-function saveLessonNote({
-  formData,
-  currentUserId,
-  lessonId,
-  now,
-}: ActionContext) {
+function saveLessonNote({ formData, person, lessonId, now }: ActionContext) {
   const parsed = parseFormData(formData, saveNoteSchema);
   if (!parsed.success) {
     return { ok: false, error: parsed.errors.body };
   }
-  const saved = saveNote(db, currentUserId, lessonId, parsed.data.body, now);
+  const saved = saveNote(db, person.id, lessonId, parsed.data.body, now);
   if (!saved.ok) return saved;
   return { ok: true };
 }
@@ -108,7 +102,7 @@ const submitQuizSchema = z.object({
 /** An id from a "question-{questionId}" field name or its chosen option. */
 const answerIdSchema = z.coerce.number().int().positive();
 
-function submitQuiz({ formData, currentUserId, lessonId }: ActionContext) {
+function submitQuiz({ formData, person, lessonId }: ActionContext) {
   const parsed = parseFormData(formData, submitQuizSchema);
   if (!parsed.success) {
     throw data("Invalid quiz ID", { status: 400 });
@@ -122,7 +116,7 @@ function submitQuiz({ formData, currentUserId, lessonId }: ActionContext) {
   }
 
   const result = computeResult(
-    currentUserId,
+    person.id,
     quizId,
     collectSelectedAnswers(formData)
   );

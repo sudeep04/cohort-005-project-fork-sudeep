@@ -51,7 +51,7 @@ export async function runCommentAction(
 
 async function createLessonComment({
   formData,
-  currentUserId,
+  person,
   lessonId,
   now,
 }: ActionContext) {
@@ -61,7 +61,7 @@ async function createLessonComment({
   }
   const created = await createComment(
     db,
-    currentUserId,
+    person.id,
     lessonId,
     parsed.data.parentId ?? null,
     parsed.data.body,
@@ -83,12 +83,7 @@ function requireLessonComment(commentId: number, lessonId: number) {
   }
 }
 
-function editLessonComment({
-  formData,
-  currentUserId,
-  lessonId,
-  now,
-}: ActionContext) {
+function editLessonComment({ formData, person, lessonId, now }: ActionContext) {
   const parsed = parseFormData(formData, editCommentSchema);
   if (!parsed.success) {
     return { ok: false, error: "Enter a comment before saving." };
@@ -97,7 +92,7 @@ function editLessonComment({
   const edited = editComment(
     db,
     parsed.data.commentId,
-    currentUserId,
+    person.id,
     parsed.data.body,
     now
   );
@@ -109,7 +104,6 @@ async function deleteLessonComment({
   formData,
   person,
   ref,
-  currentUserId,
   lessonId,
   now,
 }: ActionContext) {
@@ -125,7 +119,7 @@ async function deleteLessonComment({
   const deleted = await deleteComment(
     db,
     parsed.data.commentId,
-    currentUserId,
+    person.id,
     canModerate,
     now,
     await defaultNotifications()
