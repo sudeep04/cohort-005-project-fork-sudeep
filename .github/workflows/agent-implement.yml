@@ -132,6 +132,14 @@ jobs:
       - name: Install Claude Code
         run: npm install -g @anthropic-ai/claude-code
 
+      - name: Install agent-browser
+        # The prompt asks for screenshots, and docs/agents/agent-browser.md is
+        # how the agent takes them. Installed here so the agent does not
+        # spend its own turns finding out it is missing.
+        run: |
+          npm install -g agent-browser
+          agent-browser install
+
       - name: Migrate and seed the database
         # The agent gets a real database, because half of this repo's checks
         # need one. It is disposable: a fresh one, migrated and seeded, on

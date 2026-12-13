@@ -19,8 +19,9 @@
  *     npm run test:mutation -- app/lib/analytics.ts
  *     npm run test:mutation -- app/lib
  *
- * See the "Verification checks" section of AGENTS.md for how to read the
- * result.
+ * The run fails when the change's mutation score is under the `break`
+ * threshold in stryker.conf.mjs. To read the result, see the mutation-testing
+ * skill (.claude/skills/mutation-testing/SKILL.md).
  */
 import { execFileSync } from "node:child_process";
 import { existsSync, statSync, readdirSync } from "node:fs";

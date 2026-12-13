@@ -306,6 +306,14 @@ jobs:
       - name: Install Claude Code
         run: npm install -g @anthropic-ai/claude-code
 
+      - name: Install agent-browser
+        # The prompt asks for screenshots, and docs/agents/agent-browser.md is
+        # how the agent takes them. Installed here so the agent does not
+        # spend its own turns finding out it is missing.
+        run: |
+          npm install -g agent-browser
+          agent-browser install
+
       - name: Decompose the spec into a queue
         env:
           CLAUDE_CODE_OAUTH_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
@@ -411,6 +419,14 @@ jobs:
 
       - name: Install Claude Code
         run: npm install -g @anthropic-ai/claude-code
+
+      - name: Install agent-browser
+        # The prompt asks for screenshots, and docs/agents/agent-browser.md is
+        # how the agent takes them. Installed here so the agent does not
+        # spend its own turns finding out it is missing.
+        run: |
+          npm install -g agent-browser
+          agent-browser install
 
       - name: Migrate and seed the database
         run: |

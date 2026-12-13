@@ -42,9 +42,15 @@ Test setup calls the module's own functions. When the function you need does
 not exist, add it to the module rather than inserting rows directly, so a
 change to how the module stores its data leaves its tests alone.
 
-## Keep files under 5000 tokens
+## A module takes its database as an argument
 
-Keep every file under 5000 tokens.
+A module's entry point is a factory over the database, as in
+`createCoursePermissions(database)` and `createInstructorAnalytics(database)`:
+the app binds it to `~/db`, and tests build their own against `createTestDb()`.
+A module that imports `~/db` inside `lib/` cannot be tested against a test
+database, so its loaders and actions ship untested. The lesson-viewer split
+did, and mutation testing found every one of its quiz-scoring mutants
+uncovered.
 
 ## Wrap related writes in a transaction
 
