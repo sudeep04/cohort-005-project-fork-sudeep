@@ -1,3 +1,4 @@
+import { z } from "zod";
 import type {
   Capability,
   CourseRef,
@@ -28,3 +29,11 @@ export const INTENT_CAPABILITY: Record<string, Capability | undefined> = {
   "mark-complete": "take",
   "submit-quiz": "take",
 };
+
+/**
+ * The lesson id from the route, as a number. Parse it only after the
+ * permission check: that check already 404s a malformed id.
+ */
+export const lessonIdParamsSchema = z.object({
+  lessonId: z.coerce.number().int().positive(),
+});

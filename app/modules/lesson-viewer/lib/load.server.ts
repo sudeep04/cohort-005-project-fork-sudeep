@@ -7,7 +7,8 @@ import { isBookmarked } from "~/lib/bookmarks.server";
 import { getNote } from "~/lib/notes.server";
 import { db } from "~/db";
 import { renderMarkdown } from "~/lib/markdown.server";
-import { lessonRef } from "./lesson-ref";
+import { lessonIdParamsSchema, lessonRef } from "./lesson-ref";
+import { parseParams } from "~/lib/validation";
 import {
   getCourseWithDetails,
   getLessonById,
@@ -38,7 +39,7 @@ export async function loadLessonPage(
   }
 
   const { course, view } = decisions;
-  const lessonId = Number(params.lessonId);
+  const { lessonId } = parseParams(params, lessonIdParamsSchema);
 
   const courseWithDetails = getCourseWithDetails(course.id);
   const lesson = getLessonById(lessonId);

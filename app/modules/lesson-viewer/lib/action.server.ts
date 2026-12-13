@@ -7,8 +7,12 @@ import { db } from "~/db";
 import { quizzes } from "~/db/schema";
 import { eq } from "drizzle-orm";
 import { z } from "zod";
-import { parseFormData } from "~/lib/validation";
-import { INTENT_CAPABILITY, lessonRef } from "./lesson-ref";
+import { parseFormData, parseParams } from "~/lib/validation";
+import {
+  INTENT_CAPABILITY,
+  lessonIdParamsSchema,
+  lessonRef,
+} from "./lesson-ref";
 import { markLessonComplete } from "./queries.server";
 import { computeResult } from "./quiz.server";
 import { runCommentAction } from "./comment-actions.server";
@@ -51,7 +55,7 @@ export async function runLessonAction(
     person,
     ref,
     currentUserId: person.id,
-    lessonId: Number(params.lessonId),
+    lessonId: parseParams(params, lessonIdParamsSchema).lessonId,
   };
 
   if (
@@ -96,11 +100,19 @@ function saveLessonNote({ formData, currentUserId, lessonId }: ActionContext) {
   return { ok: true };
 }
 
+const submitQuizSchema = z.object({
+  quizId: z.coerce.number().int().positive(),
+});
+
+/** An id from a "question-{questionId}" field name or its chosen option. */
+const answerIdSchema = z.coerce.number().int().positive();
+
 function submitQuiz({ formData, currentUserId, lessonId }: ActionContext) {
-  const quizId = Number(formData.get("quizId"));
-  if (isNaN(quizId)) {
+  const parsed = parseFormData(formData, submitQuizSchema);
+  if (!parsed.success) {
     throw data("Invalid quiz ID", { status: 400 });
   }
+  const { quizId } = parsed.data;
   // Scope the quiz to this lesson so a quiz elsewhere can't be reached by
   // posting its id to this route.
   const quiz = db.select().from(quizzes).where(eq(quizzes.id, quizId)).get();
@@ -125,10 +137,10 @@ function collectSelectedAnswers(formData: FormData) {
   const selectedAnswers: Record<number, number> = {};
   for (const [key, value] of formData.entries()) {
     if (!key.startsWith("question-")) continue;
-    const questionId = Number(key.replace("question-", ""));
-    const optionId = Number(value);
-    if (!isNaN(questionId) && !isNaN(optionId)) {
-      selectedAnswers[questionId] = optionId;
+    const questionId = answerIdSchema.safeParse(key.replace("question-", ""));
+    const optionId = answerIdSchema.safeParse(value);
+    if (questionId.success && optionId.success) {
+      selectedAnswers[questionId.data] = optionId.data;
     }
   }
   return selectedAnswers;
