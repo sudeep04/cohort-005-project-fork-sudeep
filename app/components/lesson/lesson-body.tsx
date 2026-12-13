@@ -34,7 +34,6 @@ export function LessonBody({
       {/* Note — under the video, so the Student can write while they watch */}
       {currentUserId && <LessonNote key={lesson.id} note={note} />}
 
-      {/* Lesson Content */}
       {contentHtml && (
         <div
           className="prose prose-neutral dark:prose-invert mb-8 max-w-none"

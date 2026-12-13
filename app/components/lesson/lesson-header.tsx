@@ -11,7 +11,6 @@ export function LessonHeader({
 }: Pick<FullLessonPage, "lesson" | "currentUserId" | "bookmarked">) {
   return (
     <>
-      {/* Lesson Title */}
       <div className="mb-2 flex items-start justify-between gap-3">
         <h1 className="text-3xl font-bold">{lesson.title}</h1>
         {currentUserId && <BookmarkToggle bookmarked={bookmarked} />}
