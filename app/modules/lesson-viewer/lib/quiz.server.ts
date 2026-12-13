@@ -6,7 +6,7 @@ import {
   quizAttempts,
   quizAnswers,
 } from "~/db/schema";
-import { and, desc, eq } from "drizzle-orm";
+import { and, desc, eq, inArray } from "drizzle-orm";
 
 export function getQuizByLessonId(lessonId: number) {
   return db.select().from(quizzes).where(eq(quizzes.lessonId, lessonId)).get();
@@ -23,14 +23,23 @@ export function getQuizWithQuestions(quizId: number) {
     .orderBy(quizQuestions.position)
     .all();
 
-  const questionsWithOptions = questions.map((question) => {
-    const options = db
-      .select()
-      .from(quizOptions)
-      .where(eq(quizOptions.questionId, question.id))
-      .all();
-    return { ...question, options };
-  });
+  const options =
+    questions.length === 0
+      ? []
+      : db
+          .select()
+          .from(quizOptions)
+          .where(
+            inArray(
+              quizOptions.questionId,
+              questions.map((q) => q.id)
+            )
+          )
+          .all();
+  const questionsWithOptions = questions.map((question) => ({
+    ...question,
+    options: options.filter((o) => o.questionId === question.id),
+  }));
 
   return { ...quiz, questions: questionsWithOptions };
 }
@@ -62,35 +71,36 @@ export type QuestionResult = {
   correctOptionId: number | null;
 };
 
-function findCorrectOptionId(question: { id: number; questionType: string }) {
-  if (question.questionType === "multiple_choice") {
-    const opts = db
-      .select()
-      .from(quizOptions)
-      .where(eq(quizOptions.questionId, question.id))
-      .all();
-    const correctOpt = opts.find((o) => o.isCorrect === true);
-    return correctOpt ? correctOpt.id : null;
-  }
-  if (question.questionType === "true_false") {
-    const correctOpt = db
-      .select()
-      .from(quizOptions)
-      .where(
-        and(
-          eq(quizOptions.questionId, question.id),
-          eq(quizOptions.isCorrect, true)
-        )
+/** Question types whose correct answer is a single option. */
+const SINGLE_ANSWER_TYPES = new Set(["multiple_choice", "true_false"]);
+
+/** The first correct option of each question, in one query. */
+function findCorrectOptionIds(questionIds: number[]) {
+  const correctOptionIds = new Map<number, number>();
+  if (questionIds.length === 0) return correctOptionIds;
+  const rows = db
+    .select({ id: quizOptions.id, questionId: quizOptions.questionId })
+    .from(quizOptions)
+    .where(
+      and(
+        inArray(quizOptions.questionId, questionIds),
+        eq(quizOptions.isCorrect, true)
       )
-      .get();
-    return correctOpt ? correctOpt.id : null;
+    )
+    .orderBy(quizOptions.id)
+    .all();
+  for (const row of rows) {
+    if (!correctOptionIds.has(row.questionId)) {
+      correctOptionIds.set(row.questionId, row.id);
+    }
   }
-  return null;
+  return correctOptionIds;
 }
 
 function gradeQuestion(
   question: { id: number; questionType: string },
-  selected: number | undefined
+  selected: number | undefined,
+  correctOptionIds: Map<number, number>
 ): QuestionResult {
   if (!selected) {
     return {
@@ -100,7 +110,9 @@ function gradeQuestion(
       correctOptionId: null,
     };
   }
-  const correctOptionId = findCorrectOptionId(question);
+  const correctOptionId = SINGLE_ANSWER_TYPES.has(question.questionType)
+    ? (correctOptionIds.get(question.id) ?? null)
+    : null;
   return {
     questionId: question.id,
     correct: selected === correctOptionId,
@@ -122,29 +134,32 @@ function saveAttempt({
   passed: boolean;
   questionResults: QuestionResult[];
 }) {
-  const attempt = db
-    .insert(quizAttempts)
-    .values({
-      userId,
-      quizId,
-      score: scoreValue,
-      passed,
-    })
-    .returning()
-    .get();
+  return db.transaction((tx) => {
+    const attempt = tx
+      .insert(quizAttempts)
+      .values({
+        userId,
+        quizId,
+        score: scoreValue,
+        passed,
+      })
+      .returning()
+      .get();
 
-  for (const result of questionResults) {
-    if (result.selectedOptionId !== null) {
-      db.insert(quizAnswers)
-        .values({
-          attemptId: attempt.id,
-          questionId: result.questionId,
-          selectedOptionId: result.selectedOptionId,
-        })
-        .run();
-    }
-  }
-  return attempt;
+    const answers = questionResults.flatMap((result) =>
+      result.selectedOptionId === null
+        ? []
+        : [
+            {
+              attemptId: attempt.id,
+              questionId: result.questionId,
+              selectedOptionId: result.selectedOptionId,
+            },
+          ]
+    );
+    if (answers.length > 0) tx.insert(quizAnswers).values(answers).run();
+    return attempt;
+  });
 }
 
 export function computeResult(
@@ -166,8 +181,9 @@ export function computeResult(
       .orderBy(quizQuestions.position)
       .all();
 
+    const correctOptionIds = findCorrectOptionIds(questions.map((q) => q.id));
     const questionResults = questions.map((q) =>
-      gradeQuestion(q, selectedAnswers[q.id])
+      gradeQuestion(q, selectedAnswers[q.id], correctOptionIds)
     );
     const correct = questionResults.filter((r) => r.correct).length;
     const total = questions.length;
