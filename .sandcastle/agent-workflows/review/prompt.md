@@ -11,6 +11,11 @@ Leave the human reviewer as little as possible. Fix every finding you can on
 `{{BRANCH}}`, and commit each fix through the pre-commit hook. The workflow
 pushes your commits. Leave `.github/` untouched.
 
+Your fixes stay inside the change's own code. A finding in code the diff only
+moved, or that was already on `{{BASE_REF}}`, you fix only when a test already
+covers it; otherwise leave it as an inline comment. An untested rewrite of
+legacy code is a risk the PR's author never took.
+
 Every finding you leave unfixed becomes an inline comment on its file and
 line. You will be asked for them as structured output.
 
