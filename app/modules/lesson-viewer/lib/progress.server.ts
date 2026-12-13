@@ -6,6 +6,13 @@ import {
   calculateWatchProgress,
 } from "./queries.server";
 
+/** The parts of a lesson its progress and watch state depend on. */
+type ProgressLesson = {
+  id: number;
+  videoUrl: string | null;
+  durationMinutes: number | null;
+};
+
 type LessonProgressView = {
   lessonStatus: string | null;
   lastWatchPosition: number;
@@ -27,11 +34,7 @@ export const NO_PROGRESS: LessonProgressView = {
 export function getProgress(
   userId: number,
   courseId: number,
-  lesson: {
-    id: number;
-    videoUrl: string | null;
-    durationMinutes: number | null;
-  }
+  lesson: ProgressLesson
 ): LessonProgressView {
   markLessonInProgress(userId, lesson.id);
   const progress = getLessonProgress(userId, lesson.id);
@@ -48,14 +51,7 @@ export function getProgress(
   };
 }
 
-function getWatchState(
-  userId: number,
-  lesson: {
-    id: number;
-    videoUrl: string | null;
-    durationMinutes: number | null;
-  }
-) {
+function getWatchState(userId: number, lesson: ProgressLesson) {
   if (!lesson.videoUrl) return { lastWatchPosition: 0, watchProgress: 0 };
   const lastWatchPosition = getLastWatchPosition(userId, lesson.id);
   const videoDurationSeconds = (lesson.durationMinutes ?? 0) * 60;
