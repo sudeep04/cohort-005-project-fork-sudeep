@@ -25,8 +25,20 @@ describe("describeNoteDraft", () => {
   it("treats whitespace alone as empty", () => {
     const draft = describeNoteDraft("   \n  ", null);
     expect(draft.empty).toBe(true);
-    expect(draft.unchanged).toBe(false);
     expect(draft.canSave).toBe(false);
+  });
+
+  it("does not offer Save when only surrounding whitespace differs from the saved note", () => {
+    const draft = describeNoteDraft("Saved text\n", "Saved text");
+    expect(draft.unchanged).toBe(true);
+    expect(draft.canSave).toBe(false);
+  });
+
+  it("counts a note the way the server will store it, without surrounding whitespace", () => {
+    const draft = describeNoteDraft(` ${"a".repeat(MAX_NOTE_LENGTH)}\n`, null);
+    expect(draft.length).toBe(MAX_NOTE_LENGTH);
+    expect(draft.tooLong).toBe(false);
+    expect(draft.canSave).toBe(true);
   });
 
   it("does not offer Save when the draft matches the saved note", () => {
